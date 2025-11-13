@@ -88,13 +88,27 @@ fun PokemonListScreen(
                 }
                 is PokemonViewModelUiState.Success -> {
                     val page = (state as PokemonViewModelUiState.Success).page
+                    val myPokemons = (state as PokemonViewModelUiState.Success).myPokemons
+
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
+                        if(myPokemons.isNotEmpty()){
+                            items(myPokemons) { p ->
+                                Text(p.name)
+                            }
+                        } else {
+                            item {
+                                Text("Não possui dados")
+                            }
+                        }
+
                         items(page.items) { card ->
-                            PokemonCardItem(card)
+                            PokemonCardItem(
+                                card = card,
+                                onClick = {viewModel.Insert(card)})
                         }
                     }
                 }
@@ -104,7 +118,7 @@ fun PokemonListScreen(
 }
 
 @Composable
-private fun PokemonCardItem(card: PokemonCardDto) {
+private fun PokemonCardItem(card: PokemonCardDto, onClick: () -> Unit) {
     ElevatedCard(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.elevatedCardColors(),
@@ -138,7 +152,7 @@ private fun PokemonCardItem(card: PokemonCardDto) {
                 )
             }
 
-            IconButton(onClick = { /* TODO: ação */ }) {
+            IconButton(onClick = { onClick() }) {
                 Icon(Icons.Default.ArrowForward, contentDescription = null)
             }
         }

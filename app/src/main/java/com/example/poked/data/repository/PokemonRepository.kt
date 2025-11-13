@@ -1,41 +1,20 @@
 package com.example.poked.data.repository
 
-import com.example.poked.data.external.api.IPokeApiService
-import com.example.poked.data.external.dto.PokemonCardDto
-import com.example.poked.data.external.dto.PokemonResultDto
+import com.example.poked.data.local.entity.IPokemonDao
+import com.example.poked.data.local.entity.toDomain
+import com.example.poked.data.local.entity.toEntity
+import com.example.poked.model.entity.Pokemon
 import com.example.poked.model.repository.IPokemonRepository
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.map
 import javax.inject.Inject
-import javax.inject.Singleton
 
-@Singleton
 class PokemonRepository @Inject constructor(
-    private val api: IPokeApiService
+    private val dao: IPokemonDao
 ) : IPokemonRepository {
-    override fun listCards(
-        limit: Int,
-        offset: Int
-    ): Flow<PokemonResultDto> = flow {
-        val page = withContext(Dispatchers.IO) { api.list(limit, offset) }
+    override fun listMyPokemons(): Flow<List<Pokemon>> =
+        dao.getAll().map { list -> list.map { it.toDomain()} }
 
-        val cards = withContext(Dispatchers.IO) {
-            page.results.map { ref ->
-                async {
-                    val details = api.details(ref.name)
-                    PokemonCardDto(
-                        id = details.id,
-                        name = details.name,
-                        imageUrl = details.sprites.other?.officialArtwork?.frontDefault
-                            ?: details.sprites.frontDefault
-                    )
-                }
-            }.map { it.await() }
-        }
-
-        emit(PokemonResultDto(items = cards, total = page.count, limit = limit, offset = offset))
-    }
+    override suspend fun insert(pokemon: Pokemon): Long =
+        dao.insert(pokemon.toEntity())
 }
